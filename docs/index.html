@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230ea5e9' width='100' height='100'/><text x='50' y='70' font-size='70' fill='white' text-anchor='middle' font-weight='bold'>E</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="EditApp - AI-powered video editing for TikTok creators and influencers" />
+    <meta name="theme-color" content="#09090b" />
+    <title>EditApp - AI Video Editing</title>
+    <link rel="stylesheet" crossorigin href="/editapp/assets/index-B92XLTwm.css">
+  </head>
+  <body style="margin: 0; padding: 0; background: #09090b;">
+    <div id="root"></div>
+    <script>
+      // Show initial loading state with inline styles
+      const root = document.getElementById('root');
+      root.innerHTML = `<div style="width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; background: #09090b; font-family: system-ui, sans-serif;">
+        <div style="text-align: center; color: white;">
+          <div style="width: 64px; height: 64px; margin: 0 auto 24px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold;">E</div>
+          <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: bold; color: #fafafa;">EditApp</h1>
+          <p style="margin: 0; color: #9ca3af;">Loading...</p>
+        </div>
+      </div>`;
+      
+      // Listen for errors
+      window.addEventListener('error', (e) => {
+        console.error('Error:', e.message, e.filename, e.lineno);
+        root.innerHTML = `<div style="width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; background: #09090b; color: #ef4444; font-family: monospace; padding: 40px;">
+          <div style="max-width: 600px;">
+            <h2 style="color: #ef4444;">❌ Error Loading App</h2>
+            <pre style="background: #1f2937; padding: 16px; border-radius: 8px; overflow: auto; color: #9ca3af;">${e.message}</pre>
+            <p style="color: #d1d5db;">Check browser console (F12) for more details</p>
+          </div>
+        </div>`;
+      });
+      
+      window.addEventListener('unhandledrejection', (e) => {
+        console.error('Unhandled rejection:', e.reason);
+        root.innerHTML = `<div style="width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; background: #09090b; color: #ef4444; font-family: monospace; padding: 40px;">
+          <div style="max-width: 600px;">
+            <h2 style="color: #ef4444;">❌ Unhandled Error</h2>
+            <pre style="background: #1f2937; padding: 16px; border-radius: 8px; overflow: auto; color: #9ca3af;">${e.reason}</pre>
+          </div>
+        </div>`;
+      });
+    </script>
+    <script type="module" crossorigin src="/editapp/assets/index-Bt0n0l2w.js"></script>
+  </body>
+</html>

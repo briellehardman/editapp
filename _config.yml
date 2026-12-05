@@ -1,4 +1,2 @@
 # GitHub Pages configuration
-# Tell Jekyll/GitHub Pages to skip processing and use our dist files
 skip-jekyll: true
-
