@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus, Zap } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useEditingStore, Project } from '@/store'
 import { Navbar } from '@/components/Navbar'
 import { ProjectCard, ProjectEmptyState } from '@/components/ProjectCard'
@@ -74,7 +74,7 @@ export const Dashboard: React.FC<{
                   <ProjectCard
                     key={project.id}
                     project={project}
-                    onSelect={() => onNavigate('editing-workspace', project.id)}
+                    onSelect={() => onNavigate('project-setup', project.id)}
                     onDelete={() => deleteProject(project.id)}
                   />
                 ))}

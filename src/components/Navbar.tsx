@@ -1,5 +1,5 @@
 import React from 'react'
-import { Menu, Settings, LogOut } from 'lucide-react'
+import { Settings, LogOut } from 'lucide-react'
 
 interface NavbarProps {
   onSettingsClick: () => void

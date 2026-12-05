@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { ArrowLeft, Upload, FileVideo, Play, Trash2, ChevronRight } from 'lucide-react'
-import { useEditingStore, Project } from '@/store'
+import { ArrowLeft, Upload, FileVideo, Play, Trash2, ChevronRight, AlertCircle, CheckCircle } from 'lucide-react'
+import { useEditingStore, VideoFile } from '@/store'
+import { validateVideoFile, formatFileSize } from '@/utils/video'
 
 interface ProjectSetupPageProps {
   projectId: string
@@ -8,10 +9,11 @@ interface ProjectSetupPageProps {
 }
 
 export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, onNavigate }) => {
-  const { getProject, updateProject } = useEditingStore()
+  const { getProject, updateProject, addVideoToProject, removeVideoFromProject } = useEditingStore()
   const project = getProject(projectId)
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const [isDragging, setIsDragging] = useState(false)
+  const [uploadErrors, setUploadErrors] = useState<string[]>([])
+  const [uploadSuccess, setUploadSuccess] = useState<string[]>([])
 
   if (!project) {
     return (
@@ -31,39 +33,68 @@ export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, o
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     setIsDragging(true)
   }
 
-  const handleDragLeave = () => {
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
     setIsDragging(false)
   }
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     setIsDragging(false)
-    const files = Array.from(e.dataTransfer.files).filter((file) =>
-      ['video/mp4', 'video/quicktime', 'video/x-msvideo'].includes(file.type)
-    )
-    setUploadedFiles((prev) => [...prev, ...files])
+    processFiles(Array.from(e.dataTransfer.files))
   }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const files = Array.from(e.target.files)
-      setUploadedFiles((prev) => [...prev, ...files])
+      processFiles(Array.from(e.target.files))
     }
   }
 
-  const handleRemoveFile = (index: number) => {
-    setUploadedFiles((prev) => prev.filter((_, i) => i !== index))
+  const processFiles = (files: File[]) => {
+    const errors: string[] = []
+    const successes: string[] = []
+
+    files.forEach((file) => {
+      const validation = validateVideoFile(file)
+      
+      if (!validation.valid) {
+        errors.push(`${file.name}: ${validation.error}`)
+      } else {
+        const videoFile: VideoFile = {
+          id: `video_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          file: file,
+        }
+        addVideoToProject(projectId, videoFile)
+        successes.push(`${file.name} added`)
+      }
+    })
+
+    if (errors.length > 0) {
+      setUploadErrors(errors)
+    }
+    if (successes.length > 0) {
+      setUploadSuccess(successes)
+      // Clear success message after 3 seconds
+      setTimeout(() => setUploadSuccess([]), 3000)
+    }
+  }
+
+  const handleRemoveFile = (videoFileId: string) => {
+    removeVideoFromProject(projectId, videoFileId)
   }
 
   const handleStartEditing = () => {
-    if (uploadedFiles.length > 0) {
-      updateProject(projectId, {
-        videoFiles: uploadedFiles.map((f) => f.name),
-        status: 'editing',
-      })
+    if (project.videoFiles.length > 0) {
+      updateProject(projectId, { status: 'editing' })
       onNavigate('editing-workspace', projectId)
     }
   }
@@ -95,6 +126,40 @@ export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, o
       </div>
 
       <main className="max-w-6xl mx-auto px-lg py-2xl">
+        {/* Error Messages */}
+        {uploadErrors.length > 0 && (
+          <div className="mb-lg bg-red-500/10 border border-red-500/20 rounded-lg p-lg">
+            <div className="flex gap-md items-start">
+              <AlertCircle size={20} className="text-red-400 flex-shrink-0 mt-xs" />
+              <div>
+                <h4 className="font-semibold text-red-200 mb-sm">Upload Errors</h4>
+                <ul className="text-sm text-red-100 space-y-xs">
+                  {uploadErrors.map((error, i) => (
+                    <li key={i}>• {error}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Success Messages */}
+        {uploadSuccess.length > 0 && (
+          <div className="mb-lg bg-green-500/10 border border-green-500/20 rounded-lg p-lg">
+            <div className="flex gap-md items-start">
+              <CheckCircle size={20} className="text-green-400 flex-shrink-0 mt-xs" />
+              <div>
+                <h4 className="font-semibold text-green-200 mb-sm">Upload Successful</h4>
+                <ul className="text-sm text-green-100 space-y-xs">
+                  {uploadSuccess.map((msg, i) => (
+                    <li key={i}>• {msg}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Upload Area */}
         <div
           onDragOver={handleDragOver}
@@ -111,7 +176,7 @@ export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, o
             Upload your video files
           </h2>
           <p className="text-dark-400 mb-lg max-w-md mx-auto">
-            Drag and drop MP4, MOV, or AVI files here, or click below to browse
+            Drag and drop MP4, MOV, AVI, or WebM files here, or click below to select from your photos app
           </p>
           <label className="inline-block">
             <input
@@ -123,35 +188,38 @@ export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, o
             />
             <span className="btn-primary cursor-pointer">
               <FileVideo size={18} />
-              Choose Files
+              Choose Videos from Camera Roll
             </span>
           </label>
+          <p className="text-xs text-dark-500 mt-lg">
+            Maximum file size: 10GB per video
+          </p>
         </div>
 
         {/* Uploaded Files List */}
-        {uploadedFiles.length > 0 && (
+        {project.videoFiles.length > 0 && (
           <div className="mb-2xl">
             <h3 className="text-lg font-semibold text-dark-50 mb-lg">
-              Uploaded Files ({uploadedFiles.length})
+              Uploaded Videos ({project.videoFiles.length})
             </h3>
             <div className="space-y-md">
-              {uploadedFiles.map((file, index) => (
+              {project.videoFiles.map((videoFile) => (
                 <div
-                  key={index}
+                  key={videoFile.id}
                   className="card p-lg flex items-center justify-between hover:bg-dark-800 transition-smooth"
                 >
                   <div className="flex items-center gap-lg flex-1">
-                    <FileVideo size={24} className="text-brand-400" />
-                    <div className="flex-1">
-                      <p className="text-dark-50 font-medium truncate">{file.name}</p>
+                    <FileVideo size={24} className="text-brand-400 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-dark-50 font-medium truncate">{videoFile.name}</p>
                       <p className="text-sm text-dark-400">
-                        {(file.size / (1024 * 1024)).toFixed(2)} MB
+                        {formatFileSize(videoFile.size)}
                       </p>
                     </div>
                   </div>
                   <button
-                    onClick={() => handleRemoveFile(index)}
-                    className="btn-ghost p-md"
+                    onClick={() => handleRemoveFile(videoFile.id)}
+                    className="btn-ghost p-md flex-shrink-0"
                   >
                     <Trash2 size={18} />
                   </button>
@@ -203,7 +271,7 @@ export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, o
           </button>
           <button
             onClick={handleStartEditing}
-            disabled={uploadedFiles.length === 0}
+            disabled={project.videoFiles.length === 0}
             className="btn-primary ml-auto"
           >
             <Play size={18} />
@@ -215,13 +283,15 @@ export const ProjectSetupPage: React.FC<ProjectSetupPageProps> = ({ projectId, o
         {/* Coming Soon Section */}
         <div className="mt-3xl bg-dark-900 border border-dark-800 rounded-lg p-lg">
           <h4 className="text-sm font-semibold text-dark-200 mb-md">
-            💡 Phase 2 Features Coming Soon
+            💡 Phase 2 AI Features Coming Soon
           </h4>
           <ul className="text-sm text-dark-400 space-y-sm">
             <li>✓ Automatic silence removal and filler word detection</li>
             <li>✓ Speech recognition and caption generation</li>
             <li>✓ Intelligent take selection</li>
             <li>✓ Automatic video cutting and combining</li>
+            <li>✓ Video preview with playback controls</li>
+            <li>✓ Timeline with AI suggestions</li>
           </ul>
         </div>
       </main>

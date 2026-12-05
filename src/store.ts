@@ -1,5 +1,13 @@
 import { create } from 'zustand'
 
+export interface VideoFile {
+  id: string
+  name: string
+  size: number
+  type: string
+  file: File
+}
+
 export interface Project {
   id: string
   name: string
@@ -9,8 +17,8 @@ export interface Project {
   targetDuration: number
   uploadedAt: number
   lastModified: number
-  status: 'draft' | 'editing' | 'processing' | 'completed'
-  videoFiles: string[]
+  status: 'draft' | 'uploading' | 'editing' | 'processing' | 'completed'
+  videoFiles: VideoFile[]
 }
 
 export interface EditingState {
@@ -21,6 +29,8 @@ export interface EditingState {
   updateProject: (id: string, updates: Partial<Project>) => void
   deleteProject: (id: string) => void
   getProject: (id: string) => Project | undefined
+  addVideoToProject: (projectId: string, videoFile: VideoFile) => void
+  removeVideoFromProject: (projectId: string, videoFileId: string) => void
 }
 
 export const useEditingStore = create<EditingState>((set, get) => ({
@@ -55,5 +65,33 @@ export const useEditingStore = create<EditingState>((set, get) => ({
   
   getProject: (id: string) => {
     return get().projects.get(id)
+  },
+
+  addVideoToProject: (projectId: string, videoFile: VideoFile) => {
+    const { projects } = get()
+    const project = projects.get(projectId)
+    if (project) {
+      const newProjects = new Map(projects)
+      newProjects.set(projectId, {
+        ...project,
+        videoFiles: [...project.videoFiles, videoFile],
+        lastModified: Date.now(),
+      })
+      set({ projects: newProjects })
+    }
+  },
+
+  removeVideoFromProject: (projectId: string, videoFileId: string) => {
+    const { projects } = get()
+    const project = projects.get(projectId)
+    if (project) {
+      const newProjects = new Map(projects)
+      newProjects.set(projectId, {
+        ...project,
+        videoFiles: project.videoFiles.filter((v) => v.id !== videoFileId),
+        lastModified: Date.now(),
+      })
+      set({ projects: newProjects })
+    }
   },
 }))

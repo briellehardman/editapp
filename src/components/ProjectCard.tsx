@@ -11,6 +11,7 @@ interface ProjectCardProps {
 export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onDelete }) => {
   const statusColors = {
     draft: 'bg-dark-700 text-dark-200',
+    uploading: 'bg-blue-500/20 text-blue-200',
     editing: 'bg-brand-500/20 text-brand-200',
     processing: 'bg-yellow-500/20 text-yellow-200',
     completed: 'bg-green-500/20 text-green-200',
@@ -53,7 +54,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onD
       <div className="flex items-center gap-md text-xs text-dark-400">
         <div className="flex items-center gap-xs">
           <FileVideo size={14} />
-          <span>{project.videoFiles.length} file(s)</span>
+          <span>{project.videoFiles.length} video(s)</span>
         </div>
         <span className="text-dark-700">•</span>
         <div className="flex items-center gap-xs">

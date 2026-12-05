@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowLeft, Maximize2, Settings, Download, Zap, MessageCircle } from 'lucide-react'
 import { useEditingStore } from '@/store'
+import { formatFileSize } from '@/utils/video'
 
 interface EditingWorkspaceProps {
   projectId: string
@@ -11,7 +12,7 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
   const { getProject } = useEditingStore()
   const project = getProject(projectId)
   const [showTranscript, setShowTranscript] = useState(true)
-  const [showCaptionEditor, setShowCaptionEditor] = useState(false)
+  const [selectedVideoIndex, setSelectedVideoIndex] = useState(0)
 
   if (!project) {
     return (
@@ -29,6 +30,8 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
     )
   }
 
+  const currentVideo = project.videoFiles[selectedVideoIndex]
+
   return (
     <div className="h-screen bg-dark-950 flex flex-col">
       {/* Top Bar */}
@@ -42,7 +45,9 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
           </button>
           <div>
             <h1 className="text-lg font-semibold text-dark-50">{project.name}</h1>
-            <p className="text-xs text-dark-400">{project.videoFiles.join(', ')}</p>
+            <p className="text-xs text-dark-400">
+              {project.videoFiles.length} video{project.videoFiles.length !== 1 ? 's' : ''} uploaded
+            </p>
           </div>
         </div>
 
@@ -65,14 +70,17 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
             Media Library
           </h3>
           <div className="flex-1 overflow-y-auto space-y-md mb-lg">
-            {project.videoFiles.map((file, index) => (
-              <div
-                key={index}
-                className="card p-md hover:bg-dark-800 cursor-pointer transition-smooth"
+            {project.videoFiles.map((videoFile, index) => (
+              <button
+                key={videoFile.id}
+                onClick={() => setSelectedVideoIndex(index)}
+                className={`card p-md hover:bg-dark-800 cursor-pointer transition-smooth w-full text-left ${
+                  index === selectedVideoIndex ? 'ring-2 ring-brand-500' : ''
+                }`}
               >
-                <p className="text-xs font-medium text-dark-50 truncate">{file}</p>
-                <p className="text-xs text-dark-500 mt-xs">0:00 - 0:30</p>
-              </div>
+                <p className="text-xs font-medium text-dark-50 truncate">{videoFile.name}</p>
+                <p className="text-xs text-dark-500 mt-xs">{formatFileSize(videoFile.size)}</p>
+              </button>
             ))}
           </div>
 
@@ -95,7 +103,7 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
           {/* Coming Soon */}
           <div className="mt-lg p-md bg-brand-500/10 rounded-lg border border-brand-500/20">
             <p className="text-xs text-brand-200">
-              Phase 2: AI-powered editing will analyze your footage and suggest edits automatically
+              Phase 2: AI will analyze your footage and suggest edits
             </p>
           </div>
         </div>
@@ -104,17 +112,35 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
         <div className="flex-1 flex flex-col gap-lg">
           {/* Video Preview */}
           <div className="flex-1 bg-black rounded-lg border border-dark-800 overflow-hidden flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-24 h-24 rounded-full bg-dark-800 flex items-center justify-center mx-auto mb-lg">
-                <Maximize2 size={48} className="text-dark-600" />
+            {currentVideo ? (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-black">
+                <div className="mb-lg">
+                  <div className="w-16 h-16 rounded-full bg-dark-800 flex items-center justify-center">
+                    <Maximize2 size={32} className="text-dark-600" />
+                  </div>
+                </div>
+                <h3 className="text-dark-100 font-semibold mb-md text-center">
+                  {currentVideo.name}
+                </h3>
+                <p className="text-dark-400 text-center max-w-xs mb-lg">
+                  Video preview coming in Phase 2. File size: {formatFileSize(currentVideo.size)}
+                </p>
+                <div className="bg-dark-800 px-lg py-md rounded-lg">
+                  <p className="text-xs text-dark-500">
+                    Real-time playback with AI analysis will be available soon
+                  </p>
+                </div>
               </div>
-              <p className="text-dark-400">
-                Video preview will appear here in Phase 2
-              </p>
-              <p className="text-xs text-dark-500 mt-sm">
-                Upload video files and start editing to see the preview
-              </p>
-            </div>
+            ) : (
+              <div className="text-center">
+                <div className="w-24 h-24 rounded-full bg-dark-800 flex items-center justify-center mx-auto mb-lg">
+                  <Maximize2 size={48} className="text-dark-600" />
+                </div>
+                <p className="text-dark-400">
+                  No videos uploaded
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Timeline */}
@@ -176,7 +202,7 @@ export const EditingWorkspace: React.FC<EditingWorkspaceProps> = ({ projectId, o
 
       {/* Footer - Status Bar */}
       <div className="h-12 bg-dark-900 border-t border-dark-800 flex items-center px-lg justify-between text-xs text-dark-400">
-        <div>Status: Ready to edit</div>
+        <div>Status: Ready to edit • {project.videoFiles.length} video(s) loaded</div>
         <div>Project: {project.contentType.replace(/-/g, ' ')}</div>
       </div>
     </div>

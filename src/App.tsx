@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Dashboard } from './pages/Dashboard'
 import { ProjectSetupPage } from './pages/ProjectSetupPage'
 import { EditingWorkspace } from './pages/EditingWorkspace'
