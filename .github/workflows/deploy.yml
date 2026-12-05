@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages (gh-pages branch)
+name: Build and Deploy
 
 on:
   push:
@@ -8,6 +8,8 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -27,8 +29,26 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Deploy to gh-pages branch
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
+      - name: Deploy to docs/ for GitHub Pages
+        run: |
+          # Create docs directory
+          mkdir -p docs
+          
+          # Copy built files to docs
+          cp -r dist/* docs/
+          
+          # Create .nojekyll to disable Jekyll processing
+          touch docs/.nojekyll
+          
+          # Configure git
+          git config user.email "copilot@github.com"
+          git config user.name "Copilot"
+          
+          # Stage changes
+          git add docs/ .nojekyll
+          
+          # Commit if there are changes
+          if ! git diff --cached --exit-code > /dev/null; then
+            git commit -m "Build: deploy to docs/ [skip ci]"
+            git push origin main
+          fi
